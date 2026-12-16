@@ -60,3 +60,33 @@ Appended after each phase: commands run, results, deviations.
   ruff, format, mypy strict pass. pytest -q: 16 passed (8 unit, 8 integration).
 - Deviation: no include_object hook needed; alembic check reports no drift.
 - Committed: `phase 4: models and migration`.
+
+## Phase 5: Schemas, providers, services
+- Schemas (Strict = extra=forbid, str_strip_whitespace): ResumeParsed, JobDescriptionParsed,
+  ResearchBundle/ResearchRecord, AnalysisCreate, RevisionMapCreate, MapNodeCreate/Patch, and
+  response models with recursive MapNodeOut (model_rebuild). inline_json_schema strips
+  $defs/$ref so it can be handed to a tool.
+- Providers behind Protocols with fake-first defaults:
+  - search: SearchHit/FetchedPage/GuardedSearchProvider (domain blocklist) + FakeSearchProvider
+    backed by 7 markdown pages in app/providers/search/fake_pages; FirecrawlSearchProvider
+    (lazy import, behind the `providers` extra).
+  - embeddings: FakeEmbeddingProvider (deterministic hashed bag-of-words, L2-normalized) and
+    VoyageEmbeddingProvider (lazy import, model/dim from settings).
+  - llm: FakeLLM records calls and validates against the schema; canned responders keyed by
+    schema and by PAGE_URL for extraction; AnthropicLLM forces structured output via a single
+    tool + tool_choice and retries once on validation failure.
+  - storage: LocalStorage (path-traversal and absolute-key guards) + S3Storage stub.
+  - factories select on settings (fake in tests and CI).
+- Services: pii.redact (email/profile URL/URL/phone placeholders); resume_parser.parse
+  (pdfplumber + python-docx, 5 MB limit, <200 chars -> UnparseableResumeError);
+  company.normalize (suffix/alias canonicalization via app/data/company_aliases.yaml);
+  link_validator.validate (injectable resolver, blocks private/loopback/link-local IPs,
+  HEAD then GET fallback, semaphore 10).
+- tests/fixtures/make_fixtures.py generates resume.pdf/docx (fpdf2, python-docx) and jd.txt
+  from the shared sample text.
+- Tests: schemas, inline_json_schema has no $ref/$defs, verification that every fake-page
+  evidence snippet appears verbatim in its page body, provider/factory selection, PII,
+  company aliases, resume parser, storage key safety, link validator (MockTransport + stubbed
+  DNS, no network).
+- ruff, format, mypy strict pass. pytest -q: 55 passed (47 unit, 8 integration).
+- Committed: `phase 5: schemas, providers, services`.

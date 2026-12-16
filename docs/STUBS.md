@@ -4,3 +4,7 @@ Every `NotImplementedError` in the code, with its phase marker. Completed in Pha
 
 ## Phase 3
 - `app/core/deps.py::get_current_user` -> `NotImplementedError("PHASE-7: ...")` (real auth stub).
+
+## Phase 5
+- `app/providers/storage/s3.py::S3Storage` (`put`/`get`/`delete`) ->
+  `NotImplementedError("PHASE-9: S3 storage is configured but not implemented")`.
