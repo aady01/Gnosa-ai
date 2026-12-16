@@ -90,3 +90,32 @@ Appended after each phase: commands run, results, deviations.
   DNS, no network).
 - ruff, format, mypy strict pass. pytest -q: 55 passed (47 unit, 8 integration).
 - Committed: `phase 5: schemas, providers, services`.
+
+## Phase 6: Retrieval, scoring and data files
+- app/data/topics.yaml: 52 topics across all eight categories, including every topic key used by
+  the fake pages. role_priors.yaml seeds generic_swe, backend, fullstack, frontend and ml_ai with
+  `all` and `mid` overrides. resources.yaml ships empty because no URL was opened during the
+  build (recorded in docs/FOLLOWUPS.md); scripts/validate_resources.py checks it and exits 0.
+- services/taxonomy.py: Pydantic models plus parse_topics/parse_priors/parse_resources that fail
+  fast on duplicate keys, unknown parents, unknown prior keys/families/levels, out-of-range
+  priors and unknown resource topics; role_prior applies level override then `all` with
+  generic_swe fallback.
+- retrieval/filters.py: RetrievalFilters and bound-parameter SQL fragments (company, role, level,
+  round, record, topic array overlap, recency OR unknown-date).
+- retrieval/hybrid.py: one statement with vec/kw CTEs and RRF as specified; SET LOCAL
+  hnsw.ef_search and hnsw.iterative_scan=relaxed_order; rows loaded via ORM; apply_recency with
+  half-life and unknown-date weight; future dates clamp to age 0. Pure rrf helpers exposed for
+  tests.
+- retrieval/rerank.py: Reranker protocol + NoopReranker; factory raises PHASE-later for others.
+- services/scoring.py pure functions (evidence score, priority, bucket, est_hours, confidence,
+  resume_strength/gap) with settings-sourced defaults; services/dedup.py greedy clustering by
+  confidence then date, same company only, cosine threshold.
+- Tests: 10+ table-driven scoring cases incl. bounds and bucket edges; RRF arithmetic and
+  apply_recency (known/unknown/future); dedup clustering; taxonomy validation failures; 9
+  integration tests on real Postgres with FakeEmbeddingProvider (company/role/level/topic
+  filters, recency cutoff + date_unknown, keyword-only, vector-only, fusion order, limit,
+  special-character query).
+- Acceptance checked by hand: removing the recency WHERE clause and separately the company
+  clause made the corresponding tests fail; both restored and passing.
+- ruff, format, mypy strict pass. pytest -q: 111 passed (94 unit, 17 integration).
+- Committed: `phase 6: retrieval, scoring and data files`.
