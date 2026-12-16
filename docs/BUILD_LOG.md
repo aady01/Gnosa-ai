@@ -30,3 +30,15 @@ Appended after each phase: commands run, results, deviations.
 - Created vector extension; extversion 1.0.0 (>= 0.8.0). Redis `redis-cli ping` -> PONG.
 - Copied .env.example to .env (gitignored).
 - Committed: `phase 2: docker compose`.
+
+## Phase 3: Backend foundation
+- app/core: config (Settings + cached get_settings, provider validators), clock, logging
+  (JSON + request_id contextvar), errors (AppError + envelope handler), deps (session dep,
+  get_current_user stub).
+- app/db: Base with naming convention + UUID/timestamp mixins; lazy async engine/session factory.
+- app/main.py: create_app factory, CORS, request-id middleware, error handler, dispose-on-lifespan.
+- app/api: health router (db+redis checks, 503 on failure) and /v1 router placeholder.
+- Tests: settings, frozen clock, error envelope (unit); /health against Compose (integration).
+- Checks: ruff + format pass; mypy strict pass; 8 unit + 1 integration pass.
+  Manual: `uvicorn app.main:app --port 8000` + curl /health -> 200 {"status":"ok","db":true,"redis":true}.
+- Committed: `phase 3: backend foundation`.

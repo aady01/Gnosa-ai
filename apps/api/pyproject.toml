@@ -58,9 +58,11 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "integration: needs real Postgres and Redis",
     "e2e: full pipeline on fake providers",
 ]
+
