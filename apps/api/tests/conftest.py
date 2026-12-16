@@ -86,7 +86,7 @@ async def _truncate_all() -> None:
 @pytest.fixture(autouse=True)
 async def _clean_integration(request: pytest.FixtureRequest) -> AsyncGenerator[None]:
     yield
-    if request.node.get_closest_marker("integration"):
+    if request.node.get_closest_marker("integration") or request.node.get_closest_marker("e2e"):
         await _truncate_all()
 
 

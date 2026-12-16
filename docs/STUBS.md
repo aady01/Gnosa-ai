@@ -2,8 +2,9 @@
 
 Every `NotImplementedError` in the code, with its phase marker. Completed in Phase 9.
 
-## Phase 3
-- `app/core/deps.py::get_current_user` -> `NotImplementedError("PHASE-7: ...")` (real auth stub).
+## Phase 3 (resolved in Phase 7)
+- `app/core/deps.py::get_current_user` now upserts and returns the development user configured
+  by `DEV_USER_EMAIL`; no external auth provider is wired.
 
 ## Phase 5
 - `app/providers/storage/s3.py::S3Storage` (`put`/`get`/`delete`) ->

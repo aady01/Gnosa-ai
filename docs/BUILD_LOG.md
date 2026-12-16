@@ -119,3 +119,43 @@ Appended after each phase: commands run, results, deviations.
   clause made the corresponding tests fail; both restored and passing.
 - ruff, format, mypy strict pass. pytest -q: 111 passed (94 unit, 17 integration).
 - Committed: `phase 6: retrieval, scoring and data files`.
+
+
+## Phase 7: Pipeline, worker and API
+- pipeline/progress.py (ProgressReporter updating Analysis stage/progress, publishing
+  analysis:{id} events and storing analysis:{id}:last with TTL 3600), context.py (PipelineState,
+  TopicCandidate, PipelineContext), runner.py (six stages with progress ranges, structured
+  failure messages and UserFacingError passthrough).
+- prompts/ files for parse_resume, parse_jd, gap_analysis, extract_interview_records and
+  build_map; each states input-only, schema-only, never emit URLs, and to leave unknowns null.
+  The extraction prompt is preceded by PAGE_URL: <url> and build_map sees PAYLOAD_JSON: <json>
+  markers consumed by the Phase 5 fake LLM.
+- Stages: parse_inputs (PII redaction, optional JD URL fetch, resume chunks re-embedded),
+  gap_analysis, research (query builder, cache hit on company/role/level + TTL, Redis lock,
+  dedup/cap/fetch concurrency 4, PAGE_URL extraction, postprocess, batched embeddings, cluster
+  representatives, on-conflict text_hash inserts), infer_topics (JD + role priors + interview
+  evidence + resume similarity), build_map (LLM payload/drafts, node resources, evidence rows,
+  practice questions), verify (I1 practice-question evidence/source check, I2 origin downgrade
+  without evidence, I3 link recheck with link_recheck_days cache and Resource upserts, gap
+  cleanup and summary warnings).
+- Worker: app/worker/tasks.py build_context/run_analysis/runtime_from_settings, skips analyses
+  not in QUEUED; app/worker/settings.py ARQ WorkerSettings (max_jobs 4, job_timeout 1800,
+  max_tries 1) with startup runtime and shutdown cleanup.
+- API: app/api/resumes.py (multipart upload with type/size/parse checks, delete), analyses.py
+  (202 enqueue, queue failure 503, re-research, SSE via Redis pubsub), maps.py (tree + node
+  patch), router.py; get_current_user now upserts the DEV_USER_EMAIL user; validation errors and
+  unhandled errors return the {error:{code,message}} envelope.
+- Tests: unit runner success/failure/UserFacingError and gap cleanup; integration API tests
+  (201 upload, 415/413/422, 202 create, fetch, map patch, SSE terminal events, delete cascades
+  chunks/file, 503 queue failure, re-research, 404 ownership); verify stage integration test
+  covering I1/I2/I3 with mocked link validation; E2E on fake providers (full run succeeded,
+  reported_in_interviews evidence from Acme fixtures, resume PII absent from every LLM call,
+  zero search/fetch calls on cache hit, new calls on force_refresh); ARQ integration test on
+  real Redis with Worker in burst mode.
+- Manual smoke: Compose up, migrate, generated fixtures, live uvicorn + ARQ worker, curl
+  upload -> POST analysis -> poll succeeded -> GET map returned 36 nodes; curl commands added
+  to README.md.
+- ruff, format, mypy strict pass. pytest -q: 126 passed (99 unit, 26 integration, 1 e2e).
+- Notes: arq 0.28 constructs workers with arq.worker.create_worker(WorkerSettings); make is not
+  installed on this machine, so the equivalent make targets were run directly.
+- Committed: `phase 7: pipeline, worker and api`.
