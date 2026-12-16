@@ -41,6 +41,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
+exclude = ["alembic/versions"]
 target-version = "py313"
 
 [tool.ruff.lint]
