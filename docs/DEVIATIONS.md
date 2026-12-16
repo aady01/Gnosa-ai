@@ -18,3 +18,8 @@ Differences between the scaffold document and what was actually built.
    Compose volume targets the former.
 7. **pgvector extension version is 1.0.0**, newer than the 0.8.x assumed in the spec;
    `hnsw.iterative_scan = relaxed_order` is used.
+8. **Makefile api-types path.** The target now writes `../web/openapi.json` while running
+   in `apps/api`; the original relative path resolved inside the API directory.
+9. **Next 16 cacheComponents.** The analysis route wraps the client view that calls
+   `use(params)` in `<Suspense>` via a server page component; this is required for the
+   prerender build with `cacheComponents: true`.

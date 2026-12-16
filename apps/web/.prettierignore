@@ -1,0 +1,7 @@
+node_modules
+.next
+out
+build
+pnpm-lock.yaml
+openapi.json
+src/lib/api-types.ts

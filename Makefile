@@ -49,7 +49,7 @@ e2e:
 test: test-unit test-integration
 
 api-types:
-	cd $(API_DIR) && uv run python -c "import json; from app.main import create_app; print(json.dumps(create_app().openapi()))" > $(WEB_DIR)/openapi.json
+	cd $(API_DIR) && uv run python -c "import json; from app.main import create_app; print(json.dumps(create_app().openapi()))" > ../web/openapi.json
 	pnpm --dir $(WEB_DIR) exec openapi-typescript openapi.json -o src/lib/api-types.ts
 
 web-lint:

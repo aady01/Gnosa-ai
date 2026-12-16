@@ -159,3 +159,31 @@ Appended after each phase: commands run, results, deviations.
 - Notes: arq 0.28 constructs workers with arq.worker.create_worker(WorkerSettings); make is not
   installed on this machine, so the equivalent make targets were run directly.
 - Committed: `phase 7: pipeline, worker and api`.
+
+
+## Phase 8: Frontend
+- lib: env.ts (zod-validated NEXT_PUBLIC_API_URL, default http://localhost:8000),
+  api.ts typed fetch wrapper over generated api-types with ApiError envelope parsing and all
+  seven functions, url.ts isSafeUrl, map-utils.ts (category order, grouping, recursive
+  counts/remaining hours, tree filtering/update), use-analysis-events.ts (EventSource with
+  terminal close, invalidation and 2s polling fallback).
+- pages/components: root layout with "Gnosa AI" header and QueryClientProvider; home with
+  NewAnalysisForm (zod validation matching analysis limits, file/type/size checks, text/url
+  toggle, level select with auto-detect); analysis route with Suspense-wrapped client view
+  (ProgressPanel while queued/running, failure state, succeeded tabs with RevisionMap default
+  and ResumeFeedback); collapsible MapNode with optimistic checkbox mutation + rollback,
+  badges, details, safe links, and 800ms debounced notes with Saved indicator; RevisionMap
+  with warnings, category/origin/hide-completed filters, grouped roots with nested children,
+  progress hours line and Re-research.
+- Types: Makefile api-types fixed to write ../web/openapi.json from apps/api; generated
+  src/lib/api-types.ts committed. Running the generator again produced no diff.
+- Tooling: package scripts typecheck, format:check, test; Vitest config and tests for
+  isSafeUrl (javascript/data/malformed) and map-utils (order, counts, hours). Prettier
+  normalised existing UI components.
+- pnpm lint, typecheck, format:check, test (5 passed) and build all exit 0. Build required
+  Suspense around use(params) because cacheComponents is enabled in next.config.ts.
+- Live check: uvicorn + arq worker + next start ran against Compose services; curl fetched /
+  (header "Gnosa AI"), uploaded a resume, created an analysis, polled to succeeded, patched
+  a node done=true with notes, and fetched the map showing done=true (36 nodes). UI flow not
+  run in a browser.
+- Committed: `phase 8: frontend`.
