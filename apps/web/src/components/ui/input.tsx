@@ -8,7 +8,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        "h-11 w-full min-w-0 rounded-none border-2 border-foreground bg-[#eafcff] px-3 py-2 font-mono text-sm text-foreground transition-shadow outline-none placeholder:text-[#0b4f59] focus-visible:shadow-[4px_4px_0_#111] focus-visible:outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-[#9f0d22] aria-invalid:bg-[#ffe4d9] file:mr-3 file:inline-flex file:h-8 file:cursor-pointer file:items-center file:border-2 file:border-foreground file:bg-foreground file:px-3 file:font-mono file:text-[10px] file:font-medium file:tracking-[0.1em] file:text-[#22d3e6] file:uppercase hover:file:bg-[#ff5a1f] hover:file:text-foreground",
         className,
       )}
       {...props}
