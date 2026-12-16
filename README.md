@@ -1,28 +1,39 @@
 # Gnosa AI
 
-Interview preparation maps grounded in recent interview reports.
+Interview preparation maps grounded in recent interview reports. Upload a resume and a job
+description; get resume feedback and a topic-by-topic revision map with evidence and sources.
 
-Full setup and usage instructions are added in Phase 9.
+## Prerequisites
 
-## Smoke test (fake providers)
+- Docker with Compose v2 (Linux containers)
+- Python 3.13+ and [uv](https://docs.astral.sh/uv/)
+- Node.js 24+ and pnpm 12
+- GNU make (on Windows use Git Bash and run the equivalent commands from the Makefile)
+
+All versions used at build time are recorded in [docs/VERSIONS.md](docs/VERSIONS.md).
+
+## Quick start (fake providers, no keys needed)
 
 ```bash
-cd gnosa-ai
-docker compose up -d --wait
-cd apps/api && uv run alembic upgrade head && cd ../..
+cp .env.example .env
+make up          # Postgres (pgvector) on 5433 and Redis on 6380
+make migrate
+make api-dev     # http://localhost:8000
+make worker      # in a second terminal
+make web-dev     # http://localhost:3000, in a third terminal
+```
+
+Open http://localhost:3000, upload a resume, paste a job description, and follow the progress
+panel. The API defaults to `DEV_USER_EMAIL=dev@example.com`; there is no login.
+
+`make` targets run through `uv run` in `apps/api` and `pnpm` in `apps/web`. If `make` is not
+installed, copy the matching command from the Makefile.
+
+## Smoke test with curl
+
+```bash
 uv run --project apps/api python apps/api/tests/fixtures/make_fixtures.py --out data/
-```
 
-Start the API and worker in two terminals:
-
-```bash
-cd apps/api && uv run uvicorn app.main:app --port 8000
-cd apps/api && uv run arq app.worker.settings.WorkerSettings
-```
-
-Then upload and analyze:
-
-```bash
 curl -s -X POST http://localhost:8000/v1/resumes \
   -F "file=@data/resume.pdf;type=application/pdf"
 
@@ -36,6 +47,49 @@ curl -s -X POST http://localhost:8000/v1/analyses \
   }'
 
 curl -s http://localhost:8000/v1/analyses/<ANALYSIS_ID>
-
 curl -s http://localhost:8000/v1/maps/<MAP_ID>
 ```
+
+Poll the analysis until `status` is `succeeded`, then use its `map_id`.
+
+## Real providers
+
+Edit `.env` and set:
+
+- `LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY`, `LLM_MODEL_EXTRACTION` and
+  `LLM_MODEL_SYNTHESIS` (confirm current model IDs in the Anthropic docs)
+- `EMBEDDING_PROVIDER=voyage` with `VOYAGE_API_KEY` and `EMBEDDING_MODEL`
+- `SEARCH_PROVIDER=firecrawl` with `FIRECRAWL_API_KEY`
+
+Run the manual smoke scripts with real keys set (they never run in the automated suite):
+
+```bash
+uv run --project apps/api python scripts/smoke_llm.py
+uv run --project apps/api python scripts/smoke_embeddings.py
+uv run --project apps/api python scripts/smoke_search.py
+uv run --project apps/api python scripts/validate_resources.py
+```
+
+## Tests and checks
+
+```bash
+make lint          # ruff check + format check
+make typecheck     # mypy
+make test          # unit + integration (Postgres/Redis from Compose)
+make e2e           # end-to-end pipeline on fake providers
+make api-types     # regenerate apps/web/src/lib/api-types.ts
+make web-lint web-typecheck web-test web-format web-build
+make verify        # all of the above, from a clean database
+```
+
+The test suite never calls the network or paid APIs. Integration and e2e tests create a
+`gnosa_test` database and run migrations automatically.
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - pipeline, cache, retrieval targets, invariants
+- [docs/BUILD_LOG.md](docs/BUILD_LOG.md) - phase-by-phase record
+- [docs/DEVIATIONS.md](docs/DEVIATIONS.md) - differences from the scaffold
+- [docs/STUBS.md](docs/STUBS.md) - every `NotImplementedError`
+- [docs/FOLLOWUPS.md](docs/FOLLOWUPS.md) - out-of-scope ideas
+- [docs/VERSIONS.md](docs/VERSIONS.md) - resolved versions

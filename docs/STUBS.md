@@ -8,7 +8,7 @@ Every `NotImplementedError` in the code, with its phase marker. Completed in Pha
 
 ## Phase 5
 - `app/providers/storage/s3.py::S3Storage` (`put`/`get`/`delete`) ->
-  `NotImplementedError("PHASE-9: S3 storage is configured but not implemented")`.
+  `NotImplementedError("PHASE-later: S3 storage")` when `STORAGE_BACKEND=s3`.
 
 ## Phase 6
 - `app/retrieval/rerank.py::get_reranker` -> `NotImplementedError("PHASE-later: reranker")` for

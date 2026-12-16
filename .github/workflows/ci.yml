@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: gnosa
+          POSTGRES_PASSWORD: change-me-dev-only
+          POSTGRES_DB: gnosa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gnosa -d gnosa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://gnosa:change-me-dev-only@localhost:5432/gnosa
+      REDIS_URL: redis://localhost:6379/0
+      LLM_PROVIDER: fake
+      EMBEDDING_PROVIDER: fake
+      SEARCH_PROVIDER: fake
+      STORAGE_BACKEND: local
+      STORAGE_LOCAL_DIR: ../../data/uploads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        working-directory: apps/api
+        run: uv sync --frozen
+      - name: Ruff check
+        working-directory: apps/api
+        run: uv run ruff check .
+      - name: Ruff format check
+        working-directory: apps/api
+        run: uv run ruff format --check .
+      - name: Mypy
+        working-directory: apps/api
+        run: uv run mypy app
+      - name: Migrate
+        working-directory: apps/api
+        run: uv run alembic upgrade head
+      - name: Alembic check
+        working-directory: apps/api
+        run: uv run alembic check
+      - name: Pytest
+        working-directory: apps/api
+        run: uv run pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Install dependencies
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        working-directory: apps/web
+        run: pnpm lint
+      - name: Typecheck
+        working-directory: apps/web
+        run: pnpm typecheck
+      - name: Test
+        working-directory: apps/web
+        run: pnpm test
+      - name: Format check
+        working-directory: apps/web
+        run: pnpm format:check
+      - name: Build
+        working-directory: apps/web
+        run: pnpm build
+
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Install dependencies
+        working-directory: apps/api
+        run: uv sync --frozen
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+      - name: Generate API types
+        run: make api-types
+      - name: Check generated types are current
+        run: git diff --exit-code apps/web/src/lib/api-types.ts

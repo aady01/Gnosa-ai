@@ -187,3 +187,27 @@ Appended after each phase: commands run, results, deviations.
   a node done=true with notes, and fetched the map showing done=true (36 nodes). UI flow not
   run in a browser.
 - Committed: `phase 8: frontend`.
+
+
+## Phase 9: CI, documentation and final verification
+- Added `.github/workflows/ci.yml`: push/PR, contents-read permission, concurrency cancellation,
+  and api (pgvector/pgvector:pg18 + redis:7-alpine services, ruff, format, mypy, migrate,
+  alembic check, pytest), web (pnpm + Node from .nvmrc, install frozen, lint, typecheck, test,
+  format, build) and types (make api-types + git diff) jobs. Actions pinned to current majors:
+  checkout v7, setup-uv v10, pnpm/action-setup v6, setup-node v7.
+- Added manual real-provider smoke scripts: scripts/smoke_llm.py, smoke_embeddings.py,
+  smoke_search.py (they refuse to run on fake providers). validate_resources.py unchanged.
+- Finished README (prerequisites, quick start, curl smoke, real providers, tests, docs links),
+  docs/ARCHITECTURE.md (pipeline, cache decision, two retrieval targets, invariants I1-I5 with
+  named tests), docs/FOLLOWUPS.md (all required items) and docs/STUBS.md (actual PHASE-later
+  markers for S3 and the reranker; get_current_user noted as resolved).
+- Upgraded dependencies once more: `uv lock --upgrade` (fastapi 0.168.1, SQLAlchemy 2.1.10,
+  pydantic 2.14.4, alembic 1.20.1, arq 0.28.0) and `pnpm update --latest` (Next 16.5.1,
+  React 19.3.1, ESLint 10.17, Tailwind 4.3.5, Vitest 5.1.2, packageManager 12.29.0).
+  TypeScript 7.0.2 broke typescript-eslint, so it was pinned back to 5.9.3 (DEVIATIONS #10).
+- Ran the expanded `make verify` command list (make is absent) twice from a clean database:
+  both runs passed ruff, format, mypy, migrations, 99 unit + 26 integration + 1 e2e pytest,
+  api-types diff, and web lint, typecheck, 5 Vitest tests, format check and build.
+- Final state: git status clean, no .env tracked, no TODO comments, only the two PHASE-later
+  NotImplementedError sites (both listed in STUBS).
+- Committed: `phase 9: ci, docs and final verification`.

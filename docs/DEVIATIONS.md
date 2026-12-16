@@ -23,3 +23,6 @@ Differences between the scaffold document and what was actually built.
 9. **Next 16 cacheComponents.** The analysis route wraps the client view that calls
    `use(params)` in `<Suspense>` via a server page component; this is required for the
    prerender build with `cacheComponents: true`.
+10. **TypeScript pinned to 5.9.3.** The final `pnpm update --latest` moved TypeScript to 7.0.2,
+    but typescript-eslint (via eslint-config-next 16.5.1) refuses TS 7.0, so `pnpm lint` failed.
+    TypeScript 5.9.3 is pinned until the ESLint stack supports TS 7.
