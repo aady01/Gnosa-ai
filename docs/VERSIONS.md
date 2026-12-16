@@ -32,3 +32,10 @@ See the lockfile for the authoritative resolved set.
 ## Web packages
 
 Resolved with pnpm (latest stable at build time); exact versions recorded in `apps/web/pnpm-lock.yaml`.
+
+## Database extensions
+
+| Extension | Version |
+| --- | --- |
+| pgvector | 1.0.0 (>= 0.8.0; supports iterative_scan=relaxed_order) |
+| PostgreSQL | 18 (image pgvector/pgvector:pg18) |

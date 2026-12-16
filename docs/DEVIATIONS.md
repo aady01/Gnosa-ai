@@ -13,3 +13,8 @@ Differences between the scaffold document and what was actually built.
    successfully and is available; not switched to.
 5. **Node 24, not 26.** Spec target is Node 26; installed LTS 24.13.0 used (>=24 gate
    passes). `.nvmrc` records 24.
+6. **Postgres volume path.** The pgvector/pgvector:pg18 image expects its data volume at
+   `/var/lib/postgresql` (PostgreSQL 18 layout), not `/var/lib/postgresql/data`. The
+   Compose volume targets the former.
+7. **pgvector extension version is 1.0.0**, newer than the 0.8.x assumed in the spec;
+   `hnsw.iterative_scan = relaxed_order` is used.

@@ -21,3 +21,12 @@ Appended after each phase: commands run, results, deviations.
   checkbox badge progress select. Added @tanstack/react-query, zod, openapi-typescript, prettier.
 - Checks: `uv run ruff check .` pass; mypy 2.4.1; pytest 9.2.0; `pnpm lint` and `pnpm build` pass.
 - Committed: `phase 1: repo skeleton and tooling`.
+
+## Phase 2: Docker Compose
+- docker-compose.yml: postgres (pgvector/pgvector:pg18) + redis (redis:7-alpine), name gnosa-ai.
+- Deviation: pg18 image requires the data volume mounted at /var/lib/postgresql (not .../data).
+  Logged in DEVIATIONS.md.
+- `docker compose up -d --wait`: both services healthy.
+- Created vector extension; extversion 1.0.0 (>= 0.8.0). Redis `redis-cli ping` -> PONG.
+- Copied .env.example to .env (gitignored).
+- Committed: `phase 2: docker compose`.
