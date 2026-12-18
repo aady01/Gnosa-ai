@@ -130,10 +130,37 @@ def _retry_delay_seconds(exc: BaseException, default: float = 1.0) -> float:
     return default
 
 
+def _response_summary(response: Any) -> str:
+    candidates = getattr(response, "candidates", None) or []
+    finish_reasons: list[str] = []
+    thought_parts = 0
+    text_parts = 0
+    for candidate in candidates:
+        finish_reasons.append(str(getattr(candidate, "finish_reason", None)))
+        content = getattr(candidate, "content", None)
+        for part in getattr(content, "parts", None) or []:
+            if getattr(part, "thought", False):
+                thought_parts += 1
+            if getattr(part, "text", None):
+                text_parts += 1
+    usage = getattr(response, "usage_metadata", None)
+    feedback = getattr(response, "prompt_feedback", None)
+    return (
+        f"finish_reasons={finish_reasons} thought_parts={thought_parts} "
+        f"text_parts={text_parts} block_reason={getattr(feedback, 'block_reason', None)} "
+        f"prompt_tokens={getattr(usage, 'prompt_token_count', None)} "
+        f"candidate_tokens={getattr(usage, 'candidates_token_count', None)} "
+        f"thought_tokens={getattr(usage, 'thoughts_token_count', None)} "
+        f"total_tokens={getattr(usage, 'total_token_count', None)}"
+    )
+
+
 def _response_text(response: Any) -> str:
     text = getattr(response, "text", None)
     if not text:
-        raise ValueError("Gemini response contained no text")
+        summary = _response_summary(response)
+        logger.warning("Gemini response contained no answer text (%s)", summary)
+        raise ValueError(f"Gemini response contained no answer text ({summary})")
     return str(text)
 
 
@@ -155,7 +182,7 @@ class GeminiLLM:
         api_key: str,
         model_extraction: str,
         model_synthesis: str,
-        max_output_tokens: int = 4096,
+        max_output_tokens: int = 16384,
     ) -> None:
         self._api_key = api_key
         self._models: dict[str, str] = {

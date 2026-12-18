@@ -141,7 +141,7 @@ async def test_gemini_happy_path(monkeypatch: pytest.MonkeyPatch) -> None:
     config = call.config.kwargs
     assert config["system_instruction"] == "sys"
     assert config["response_mime_type"] == "application/json"
-    assert config["max_output_tokens"] == 4096
+    assert config["max_output_tokens"] == 16384
     assert config["response_json_schema"] == gemini_json_schema(Answer)
 
 
@@ -176,6 +176,35 @@ async def test_gemini_validation_gives_up_after_one_retry(
     with pytest.raises(ValidationError):
         await llm.complete_structured(role="extraction", system="sys", user="usr", schema=Answer)
     assert len(sdk.calls) == 2
+
+
+async def test_gemini_empty_response_error_reports_safe_diagnostics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = SimpleNamespace(
+        text=None,
+        candidates=[
+            SimpleNamespace(
+                finish_reason="MAX_TOKENS",
+                content=SimpleNamespace(parts=[SimpleNamespace(thought=True, text=None)]),
+            )
+        ],
+        prompt_feedback=SimpleNamespace(block_reason=None),
+        usage_metadata=SimpleNamespace(
+            prompt_token_count=1200,
+            candidates_token_count=0,
+            thoughts_token_count=4096,
+            total_token_count=5296,
+        ),
+    )
+    llm, sdk = _make_llm(monkeypatch, [response])
+    with pytest.raises(ValueError, match="MAX_TOKENS") as exc_info:
+        await llm.complete_structured(role="synthesis", system="sys", user="usr", schema=Answer)
+    message = str(exc_info.value)
+    assert "thought_parts=1" in message
+    assert "thought_tokens=4096" in message
+    assert "total_tokens=5296" in message
+    assert len(sdk.calls) == 1
 
 
 async def test_gemini_retries_once_on_429_honouring_reported_delay(

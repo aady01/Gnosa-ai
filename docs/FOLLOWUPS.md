@@ -15,3 +15,7 @@ Useful ideas out of scope for this scaffold. Completed in Phase 9.
 - Reddit API ingestion for interview reports.
 - Recalibrate `RESUME_SIM_LOW`/`RESUME_SIM_HIGH`; the defaults are uncalibrated and depend on
   the embedding model.
+- Print latency and usage consistently in the provider smoke scripts; today their output is
+  minimal and the embedding/search SDK clients do not expose usage through the wrapper.
+- Make provider rate-limit pacing configurable or proactive for low-quota accounts instead
+  of learning the interval after the first 429.
