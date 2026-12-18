@@ -26,6 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 providers = [
     "firecrawl-py>=4.62.0",
+    "google-genai>=3.12.0",
     "voyageai>=0.6.1",
 ]
 
@@ -57,7 +58,7 @@ plugins = ["pydantic.mypy"]
 python_version = "3.13"
 
 [[tool.mypy.overrides]]
-module = ["pdfplumber", "pdfplumber.*", "docx", "docx.*", "fpdf", "firecrawl", "firecrawl.*", "voyageai", "voyageai.*"]
+module = ["pdfplumber", "pdfplumber.*", "docx", "docx.*", "fpdf", "firecrawl", "firecrawl.*", "voyageai", "voyageai.*", "google", "google.*", "google.genai", "google.genai.*"]
 ignore_missing_imports = true
 # These third-party packages ship no type information; imports are wrapped or lazy.
 

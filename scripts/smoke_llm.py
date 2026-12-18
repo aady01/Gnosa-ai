@@ -20,7 +20,9 @@ class SmokeAnswer(BaseModel):
 async def main() -> None:
     settings = get_settings()
     if settings.llm_provider == "fake":
-        raise SystemExit("Set LLM_PROVIDER=anthropic with real keys to run this smoke test.")
+        raise SystemExit(
+            "Set LLM_PROVIDER=anthropic or gemini with real keys to run this smoke test."
+        )
     client = get_llm(settings)
     result = await client.complete_structured(
         role="synthesis",

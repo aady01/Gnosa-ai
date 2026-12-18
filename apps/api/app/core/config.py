@@ -33,8 +33,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # LLM
-    llm_provider: Literal["anthropic", "fake"] = "fake"
+    llm_provider: Literal["anthropic", "gemini", "fake"] = "fake"
     anthropic_api_key: str = ""
+    gemini_api_key: str = ""
     llm_model_extraction: str = ""
     llm_model_synthesis: str = ""
 
@@ -104,6 +105,18 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError("LLM_PROVIDER=anthropic requires: " + ", ".join(missing))
+        if self.llm_provider == "gemini":
+            missing = [
+                name
+                for name, value in (
+                    ("GEMINI_API_KEY", self.gemini_api_key),
+                    ("LLM_MODEL_EXTRACTION", self.llm_model_extraction),
+                    ("LLM_MODEL_SYNTHESIS", self.llm_model_synthesis),
+                )
+                if not value
+            ]
+            if missing:
+                raise ValueError("LLM_PROVIDER=gemini requires: " + ", ".join(missing))
         if self.embedding_provider == "voyage":
             missing = [
                 name

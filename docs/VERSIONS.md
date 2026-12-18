@@ -28,7 +28,8 @@ Resolved at build time (rule R1). Date: 2026-12-16.
 
 Final `uv lock --upgrade` on 2026-12-16; exact versions recorded in `apps/api/uv.lock`.
 Highlights: fastapi 0.168.1, pydantic 2.14.4, SQLAlchemy 2.1.10, alembic 1.20.1, arq 0.28.0,
-pgvector 0.5.1, anthropic 2.21.0, httpx 0.29.0. See the lockfile for the authoritative set.
+pgvector 0.5.1, anthropic 2.21.0, google-genai 3.12.0 (optional `providers` extra),
+httpx 0.29.0. See the lockfile for the authoritative set.
 
 ## Web packages
 

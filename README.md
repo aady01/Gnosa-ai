@@ -57,7 +57,10 @@ Poll the analysis until `status` is `succeeded`, then use its `map_id`.
 Edit `.env` and set:
 
 - `LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY`, `LLM_MODEL_EXTRACTION` and
-  `LLM_MODEL_SYNTHESIS` (confirm current model IDs in the Anthropic docs)
+  `LLM_MODEL_SYNTHESIS` (confirm current model IDs in the Anthropic docs), or
+- `LLM_PROVIDER=gemini` with `GEMINI_API_KEY`, `LLM_MODEL_EXTRACTION` and
+  `LLM_MODEL_SYNTHESIS` (install the `providers` extra and confirm current model IDs in
+  the Gemini API docs)
 - `EMBEDDING_PROVIDER=voyage` with `VOYAGE_API_KEY` and `EMBEDDING_MODEL`
 - `SEARCH_PROVIDER=firecrawl` with `FIRECRAWL_API_KEY`
 
