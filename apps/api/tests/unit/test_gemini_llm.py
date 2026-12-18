@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from types import SimpleNamespace
 from typing import Any
 
@@ -237,15 +236,20 @@ async def test_gemini_non_transient_error_is_not_retried(
 
 
 async def test_gemini_missing_usage_is_zero_and_warned(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    warnings: list[str] = []
+
+    def capture_warning(message: object, *args: object, **kwargs: object) -> None:
+        warnings.append(message % args if args else str(message))
+
+    monkeypatch.setattr(gemini_llm.logger, "warning", capture_warning)
     llm, _ = _make_llm(monkeypatch, [SimpleNamespace(text=VALID_ANSWER, usage_metadata=None)])
-    with caplog.at_level(logging.WARNING):
-        result = await llm.complete_structured(
-            role="extraction", system="sys", user="usr", schema=Answer
-        )
+    result = await llm.complete_structured(
+        role="extraction", system="sys", user="usr", schema=Answer
+    )
     assert (result.input_tokens, result.output_tokens) == (0, 0)
-    assert any("usage_metadata" in record.message for record in caplog.records)
+    assert any("usage_metadata" in message for message in warnings)
 
 
 def test_gemini_strips_unsupported_schema_keywords() -> None:
