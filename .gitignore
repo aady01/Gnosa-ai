@@ -20,6 +20,6 @@ dist/
 !.env.example
 
 # Data and build output
-data/
+/data/
 apps/web/openapi.json
 *.log

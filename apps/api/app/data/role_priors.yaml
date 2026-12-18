@@ -1,0 +1,113 @@
+priors:
+  generic_swe:
+    all:
+      dsa_arrays_strings: 0.7
+      dsa_hashing: 0.7
+      dsa_trees: 0.6
+      dsa_graphs: 0.5
+      dsa_dynamic_programming: 0.4
+      dsa_complexity_analysis: 0.6
+      cs_os: 0.5
+      cs_dbms_sql: 0.5
+      cs_networks: 0.4
+      cs_oop: 0.5
+      cs_concurrency: 0.4
+      system_design_fundamentals: 0.5
+      behavioral_star: 0.6
+      behavioral_project_deep_dive: 0.5
+    mid:
+      system_design_fundamentals: 0.6
+      system_design_caching: 0.5
+      behavioral_conflict_leadership: 0.4
+  backend:
+    all:
+      dsa_arrays_strings: 0.6
+      dsa_hashing: 0.7
+      dsa_trees: 0.5
+      dsa_graphs: 0.4
+      dsa_dynamic_programming: 0.4
+      dsa_complexity_analysis: 0.5
+      cs_os: 0.6
+      cs_dbms_sql: 0.8
+      cs_networks: 0.6
+      cs_oop: 0.7
+      cs_concurrency: 0.7
+      system_design_fundamentals: 0.7
+      system_design_scaling: 0.6
+      system_design_caching: 0.7
+      system_design_sql_nosql: 0.6
+      system_design_sharding_replication: 0.5
+      system_design_message_queues: 0.5
+      system_design_api_design: 0.7
+      system_design_consistency_cap: 0.5
+      system_design_rate_limiting: 0.4
+      system_design_observability: 0.4
+      role_specific_backend: 0.8
+      behavioral_star: 0.6
+      behavioral_project_deep_dive: 0.6
+    mid:
+      system_design_caching: 0.8
+      system_design_api_design: 0.8
+      system_design_scaling: 0.7
+      cs_dbms_sql: 0.9
+      cs_concurrency: 0.8
+  fullstack:
+    all:
+      dsa_arrays_strings: 0.6
+      dsa_hashing: 0.6
+      dsa_trees: 0.5
+      dsa_complexity_analysis: 0.5
+      cs_dbms_sql: 0.6
+      cs_oop: 0.7
+      cs_networks: 0.5
+      system_design_fundamentals: 0.6
+      system_design_api_design: 0.6
+      system_design_caching: 0.5
+      role_specific_backend: 0.5
+      role_specific_frontend: 0.6
+      behavioral_star: 0.6
+      behavioral_project_deep_dive: 0.5
+    mid:
+      system_design_api_design: 0.7
+      role_specific_frontend: 0.7
+  frontend:
+    all:
+      dsa_arrays_strings: 0.5
+      dsa_hashing: 0.5
+      dsa_trees: 0.4
+      dsa_complexity_analysis: 0.4
+      cs_oop: 0.6
+      cs_networks: 0.5
+      system_design_fundamentals: 0.5
+      system_design_api_design: 0.5
+      role_specific_frontend: 0.8
+      behavioral_star: 0.6
+      behavioral_project_deep_dive: 0.5
+    mid:
+      role_specific_frontend: 0.9
+      system_design_fundamentals: 0.6
+  ml_ai:
+    all:
+      dsa_arrays_strings: 0.5
+      dsa_hashing: 0.5
+      dsa_dynamic_programming: 0.4
+      dsa_complexity_analysis: 0.5
+      cs_oop: 0.6
+      cs_concurrency: 0.4
+      modern_ai_llm_fundamentals: 0.8
+      modern_ai_transformers: 0.7
+      modern_ai_rag: 0.7
+      modern_ai_embeddings: 0.7
+      modern_ai_finetuning_vs_rag: 0.6
+      modern_ai_evaluation: 0.6
+      modern_ai_agents_tool_use: 0.6
+      modern_ai_serving_inference: 0.5
+      modern_ai_ml_fundamentals: 0.8
+      role_specific_ml_ai: 0.9
+      behavioral_star: 0.5
+      behavioral_project_deep_dive: 0.6
+    mid:
+      modern_ai_transformers: 0.8
+      modern_ai_rag: 0.8
+      modern_ai_evaluation: 0.8
+      modern_ai_serving_inference: 0.7

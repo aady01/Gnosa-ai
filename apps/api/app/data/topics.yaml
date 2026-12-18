@@ -1,0 +1,313 @@
+topics:
+  - key: cs_os
+    name: Operating systems
+    category: cs_fundamentals
+    parent: null
+    keywords: [processes, threads, scheduling, deadlock, virtual memory, paging, file systems, deadlock avoidance]
+    base_hours: 4
+  - key: cs_dbms_sql
+    name: DBMS and SQL
+    category: cs_fundamentals
+    parent: null
+    keywords: [sql, joins, indexes, transactions, isolation levels, normalization, query plans, acid]
+    base_hours: 5
+  - key: cs_networks
+    name: Computer networks
+    category: cs_fundamentals
+    parent: null
+    keywords: [tcp, udp, http, tls, dns, sockets, congestion control, load balancing]
+    base_hours: 4
+  - key: cs_oop
+    name: Object-oriented design
+    category: cs_fundamentals
+    parent: null
+    keywords: [oop, inheritance, polymorphism, encapsulation, abstraction, interfaces, solid]
+    base_hours: 3
+  - key: cs_concurrency
+    name: Concurrency
+    category: cs_fundamentals
+    parent: null
+    keywords: [concurrency, locks, mutex, semaphore, race condition, async, deadlock, atomics]
+    base_hours: 5
+  - key: dsa_arrays_strings
+    name: Arrays and strings
+    category: dsa
+    parent: null
+    keywords: [array, string, prefix sum, two pointer, in-place, matrix, substring]
+    base_hours: 6
+  - key: dsa_hashing
+    name: Hashing
+    category: dsa
+    parent: null
+    keywords: [hash map, hash set, hashing, frequency, collision, dictionary]
+    base_hours: 4
+  - key: dsa_two_pointers_sliding_window
+    name: Two pointers and sliding window
+    category: dsa
+    parent: null
+    keywords: [two pointers, sliding window, subarray, longest substring, window]
+    base_hours: 4
+  - key: dsa_linked_lists
+    name: Linked lists
+    category: dsa
+    parent: null
+    keywords: [linked list, node, pointer, reversal, cycle detection]
+    base_hours: 3
+  - key: dsa_stacks_queues
+    name: Stacks and queues
+    category: dsa
+    parent: null
+    keywords: [stack, queue, deque, monotonic stack, parenthesis, bfs]
+    base_hours: 4
+  - key: dsa_trees
+    name: Trees
+    category: dsa
+    parent: null
+    keywords: [tree, binary tree, bst, traversal, recursion, depth, ancestor]
+    base_hours: 6
+  - key: dsa_graphs
+    name: Graphs
+    category: dsa
+    parent: null
+    keywords: [graph, dfs, bfs, topological sort, connected components, shortest path, union find]
+    base_hours: 7
+  - key: dsa_heaps
+    name: Heaps and priority queues
+    category: dsa
+    parent: null
+    keywords: [heap, priority queue, top k, kth largest, min heap, max heap]
+    base_hours: 4
+  - key: dsa_dynamic_programming
+    name: Dynamic programming
+    category: dsa
+    parent: null
+    keywords: [dynamic programming, dp, memoization, tabulation, knapsack, subsequence]
+    base_hours: 8
+  - key: dsa_backtracking
+    name: Backtracking
+    category: dsa
+    parent: null
+    keywords: [backtracking, permutations, combinations, n-queens, subsets, pruning]
+    base_hours: 5
+  - key: dsa_greedy
+    name: Greedy algorithms
+    category: dsa
+    parent: null
+    keywords: [greedy, interval scheduling, activity selection, coin change, exchange argument]
+    base_hours: 4
+  - key: dsa_binary_search
+    name: Binary search
+    category: dsa
+    parent: null
+    keywords: [binary search, sorted array, lower bound, search space, rotated array]
+    base_hours: 3
+  - key: dsa_tries
+    name: Tries
+    category: dsa
+    parent: null
+    keywords: [trie, prefix tree, autocomplete, word search, prefix]
+    base_hours: 3
+  - key: dsa_sorting
+    name: Sorting
+    category: dsa
+    parent: null
+    keywords: [sorting, quicksort, mergesort, counting sort, heap sort, stability]
+    base_hours: 4
+  - key: dsa_complexity_analysis
+    name: Complexity analysis
+    category: dsa
+    parent: null
+    keywords: [big o, time complexity, space complexity, amortized, asymptotic]
+    base_hours: 2
+  - key: system_design_fundamentals
+    name: System design fundamentals
+    category: system_design
+    parent: null
+    keywords: [system design, requirements, capacity estimation, availability, scalability, tradeoffs]
+    base_hours: 6
+  - key: system_design_scaling
+    name: Scaling and load balancing
+    category: system_design
+    parent: null
+    keywords: [horizontal scaling, vertical scaling, load balancer, autoscaling, stateless]
+    base_hours: 5
+  - key: system_design_caching
+    name: Caching
+    category: system_design
+    parent: null
+    keywords: [cache, cdn, redis, memcached, cache eviction, lru, cache invalidation]
+    base_hours: 5
+  - key: system_design_sql_nosql
+    name: SQL versus NoSQL
+    category: system_design
+    parent: null
+    keywords: [sql, nosql, document store, key value, columnar, database choice]
+    base_hours: 3
+  - key: system_design_sharding_replication
+    name: Sharding and replication
+    category: system_design
+    parent: null
+    keywords: [sharding, replication, partitioning, leader follower, consistent hashing]
+    base_hours: 6
+  - key: system_design_message_queues
+    name: Message queues
+    category: system_design
+    parent: null
+    keywords: [message queue, kafka, rabbitmq, pubsub, event streaming, backpressure]
+    base_hours: 4
+  - key: system_design_api_design
+    name: API design
+    category: system_design
+    parent: null
+    keywords: [rest, grpc, api design, versioning, pagination, idempotency, rate limit]
+    base_hours: 4
+  - key: system_design_consistency_cap
+    name: Consistency and CAP
+    category: system_design
+    parent: null
+    keywords: [cap theorem, consistency, availability, partition tolerance, eventual consistency, linearizability]
+    base_hours: 4
+  - key: system_design_rate_limiting
+    name: Rate limiting
+    category: system_design
+    parent: null
+    keywords: [rate limiting, token bucket, leaky bucket, throttling, quotas]
+    base_hours: 3
+  - key: system_design_observability
+    name: Observability
+    category: system_design
+    parent: null
+    keywords: [observability, metrics, logging, tracing, alerting, slo, monitoring]
+    base_hours: 3
+  - key: low_level_design_patterns
+    name: Design patterns
+    category: low_level_design
+    parent: null
+    keywords: [design patterns, factory, singleton, observer, strategy, decorator, solid]
+    base_hours: 5
+  - key: low_level_design_case_studies
+    name: LLD case studies
+    category: low_level_design
+    parent: null
+    keywords: [parking lot, elevator, library management, chess, vending machine, class diagram]
+    base_hours: 6
+  - key: modern_ai_llm_fundamentals
+    name: LLM fundamentals
+    category: modern_ai
+    parent: null
+    keywords: [llm, tokens, context window, temperature, hallucination, prompt, inference]
+    base_hours: 3
+  - key: modern_ai_transformers
+    name: Transformers
+    category: modern_ai
+    parent: null
+    keywords: [transformer, attention, self-attention, encoder, decoder, positional encoding]
+    base_hours: 5
+  - key: modern_ai_prompt_engineering
+    name: Prompt engineering
+    category: modern_ai
+    parent: null
+    keywords: [prompt engineering, few-shot, chain of thought, system prompt, structured output]
+    base_hours: 3
+  - key: modern_ai_rag
+    name: Retrieval-augmented generation
+    category: modern_ai
+    parent: null
+    keywords: [rag, retrieval augmented generation, chunking, grounding, citations]
+    base_hours: 5
+  - key: modern_ai_embeddings
+    name: Embeddings and vector search
+    category: modern_ai
+    parent: null
+    keywords: [embeddings, vector search, cosine similarity, ann, hnsw, vector database]
+    base_hours: 4
+  - key: modern_ai_finetuning_vs_rag
+    name: Fine-tuning versus RAG
+    category: modern_ai
+    parent: null
+    keywords: [fine-tuning, finetuning, lora, rag, when to fine-tune, adaptation]
+    base_hours: 3
+  - key: modern_ai_evaluation
+    name: LLM evaluation
+    category: modern_ai
+    parent: null
+    keywords: [evaluation, eval, benchmark, groundedness, hallucination rate, llm as judge]
+    base_hours: 3
+  - key: modern_ai_agents_tool_use
+    name: Agents and tool use
+    category: modern_ai
+    parent: null
+    keywords: [agents, tool use, function calling, planning, agent loop, mcp]
+    base_hours: 4
+  - key: modern_ai_serving_inference
+    name: LLM serving and inference
+    category: modern_ai
+    parent: null
+    keywords: [serving, inference, latency, throughput, batching, quantization, vllm]
+    base_hours: 5
+  - key: modern_ai_ml_fundamentals
+    name: ML fundamentals
+    category: modern_ai
+    parent: null
+    keywords: [machine learning, supervised, unsupervised, overfitting, regularization, bias variance]
+    base_hours: 5
+  - key: behavioral_star
+    name: STAR stories
+    category: behavioral
+    parent: null
+    keywords: [star, situation task action result, teamwork, ownership, impact]
+    base_hours: 3
+  - key: behavioral_conflict_leadership
+    name: Conflict and leadership
+    category: behavioral
+    parent: null
+    keywords: [conflict, disagreement, leadership, mentoring, feedback, influence]
+    base_hours: 3
+  - key: behavioral_project_deep_dive
+    name: Project deep dive
+    category: behavioral
+    parent: null
+    keywords: [project deep dive, architecture, hardest bug, tradeoffs, metrics, retrospective]
+    base_hours: 3
+  - key: company_code_comprehension
+    name: Code comprehension round
+    category: company_specific
+    parent: null
+    keywords: [code comprehension, read code, debug existing code, explain code, code review]
+    base_hours: 3
+  - key: company_ai_assisted_coding
+    name: AI-assisted coding round
+    category: company_specific
+    parent: null
+    keywords: [ai-assisted coding, ai allowed, copilot, coding with ai, prompt to code]
+    base_hours: 3
+  - key: company_values_alignment
+    name: Company values alignment
+    category: company_specific
+    parent: null
+    keywords: [values, culture, leadership principles, behavioral fit, company principles]
+    base_hours: 2
+  - key: role_specific_backend
+    name: Backend engineering
+    category: role_specific
+    parent: null
+    keywords: [backend, api, microservices, databases, caching, queues, distributed systems]
+    base_hours: 6
+  - key: role_specific_frontend
+    name: Frontend engineering
+    category: role_specific
+    parent: null
+    keywords: [frontend, react, browser, css, accessibility, state management, performance]
+    base_hours: 6
+  - key: role_specific_ml_ai
+    name: ML and AI engineering
+    category: role_specific
+    parent: null
+    keywords: [machine learning, model training, feature engineering, mlops, model deployment]
+    base_hours: 6
+  - key: role_specific_data
+    name: Data engineering
+    category: role_specific
+    parent: null
+    keywords: [data pipeline, etl, warehouse, spark, airflow, data modeling]
+    base_hours: 6
