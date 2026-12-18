@@ -105,6 +105,9 @@ jobs:
 
   types:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+asyncpg://gnosa:change-me-dev-only@localhost:5432/gnosa
+      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2

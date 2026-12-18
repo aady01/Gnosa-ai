@@ -23,7 +23,9 @@ def test_defaults_parse() -> None:
     assert s.recency_months == 12
 
 
-def test_missing_required_fails() -> None:
+def test_missing_required_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("REDIS_URL", raising=False)
     with pytest.raises(ValidationError):
         Settings(_env_file=None)  # type: ignore[call-arg]
 
