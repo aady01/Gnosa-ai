@@ -2,16 +2,23 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
+import math
 from typing import Any, Literal
+
+from app.providers.rate_limit import RateLimiter
 
 logger = logging.getLogger(__name__)
 
-# The free tier allows 3 RPM. Start conservatively after the first 429 and
-# retry once; never sleep for hours if the API sends a huge Retry-After.
-DEFAULT_RATE_LIMIT_BACKOFF_SECONDS = 21.0
+# Conservative token estimate: English averages closer to 4 chars/token, and
+# undercounting would exceed a configured TPM limit.
+ESTIMATE_CHARS_PER_TOKEN = 3
+DEFAULT_RATE_LIMIT_BACKOFF_SECONDS = 2.0
 MAX_RATE_LIMIT_BACKOFF_SECONDS = 60.0
 MAX_CACHE_ITEMS = 512
+
+
+def _estimate_tokens(texts: list[str]) -> int:
+    return sum(max(1, math.ceil(len(text) / ESTIMATE_CHARS_PER_TOKEN)) for text in texts)
 
 
 def _rate_limit_backoff(exc: BaseException) -> float:
@@ -30,14 +37,21 @@ def _rate_limit_backoff(exc: BaseException) -> float:
 
 
 class VoyageEmbeddingProvider:
-    def __init__(self, api_key: str, model: str, dim: int) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        dim: int,
+        *,
+        rpm: int | None = None,
+        tpm: int | None = None,
+        limiter: RateLimiter | None = None,
+    ) -> None:
         self._api_key = api_key
         self._model = model
         self._dim = dim
         self._cache: dict[tuple[str, str, str], list[float]] = {}
-        self._throttle = asyncio.Lock()
-        self._min_interval = 0.0
-        self._last_request_started: float | None = None
+        self._limiter = limiter or RateLimiter(rpm=rpm, tpm=tpm)
 
     @property
     def dim(self) -> int:
@@ -51,36 +65,26 @@ class VoyageEmbeddingProvider:
 
         return AsyncClient, RateLimitError
 
-    def _seconds_until_next_request(self) -> float:
-        if self._last_request_started is None or self._min_interval <= 0.0:
-            return 0.0
-        elapsed = time.monotonic() - self._last_request_started
-        return max(0.0, self._min_interval - elapsed)
-
     async def _embed_missing(
         self, client: Any, texts: list[str], input_type: str
     ) -> list[list[float]]:
         _, rate_limit_error = self._load_sdk()
-        async with self._throttle:
-            for attempt in range(2):
-                wait = self._seconds_until_next_request()
-                if wait > 0.0:
-                    await asyncio.sleep(wait)
-                self._last_request_started = time.monotonic()
-                try:
-                    result = await client.embed(texts, model=self._model, input_type=input_type)
-                    break
-                except rate_limit_error as exc:
-                    if attempt == 1:
-                        raise RuntimeError(
-                            "Voyage API rate limit persisted after one retry"
-                        ) from exc
-                    backoff = _rate_limit_backoff(exc)
-                    self._min_interval = max(self._min_interval, backoff)
-                    logger.warning(
-                        "Voyage rate limited; retrying once and pacing requests at %.2fs",
-                        self._min_interval,
-                    )
+        tokens = _estimate_tokens(texts)
+        for attempt in range(2):
+            await self._limiter.acquire(tokens)
+            try:
+                result = await client.embed(texts, model=self._model, input_type=input_type)
+                break
+            except rate_limit_error as exc:
+                if attempt == 1:
+                    raise RuntimeError("Voyage API rate limit persisted after one retry") from exc
+                backoff = _rate_limit_backoff(exc)
+                logger.warning(
+                    "Voyage rate limited; retrying once in %.2fs (set VOYAGE_RPM/VOYAGE_TPM "
+                    "for client-side pacing)",
+                    backoff,
+                )
+                await asyncio.sleep(backoff)
         vectors: list[list[float]] = [list(map(float, v)) for v in result.embeddings]
         if len(vectors) != len(texts):
             raise ValueError(f"Voyage returned {len(vectors)} embeddings for {len(texts)} inputs")

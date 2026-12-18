@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 
 from app.db.models.resume import ResumeChunk
 from app.pipeline.context import PipelineContext, PipelineState, TopicCandidate
+from app.providers.embeddings.base import embed_in_batches
 from app.retrieval.filters import (
     RetrievalFilters,
     build_filters,
@@ -72,13 +73,18 @@ async def _resume_chunks(ctx: PipelineContext, state: PipelineState) -> list[lis
 
 
 async def _search_topic(
-    ctx: PipelineContext, state: PipelineState, topic: Topic, query: str
+    ctx: PipelineContext,
+    state: PipelineState,
+    topic: Topic,
+    query: str,
+    query_vector: list[float],
 ) -> list[RetrievedRecord]:
     async with ctx.sessionmaker() as session:
         return await hybrid_search(
             session,
             ctx.embedder,
             query=query,
+            query_vector=query_vector,
             filters=_filters(ctx, state, topic_keys=[topic.key]),
             limit=10,
             today=ctx.now().date(),
@@ -105,12 +111,19 @@ async def run_infer_topics(ctx: PipelineContext, state: PipelineState) -> None:
     experience_text, skills_text = _resume_texts(state)
     topic_queries = [f"{topic.name} {' '.join(topic.keywords[:5])}" for topic in topics]
     query_vectors = (
-        await ctx.embedder.embed(topic_queries, input_type="query") if topic_queries else []
+        await embed_in_batches(
+            ctx.embedder,
+            topic_queries,
+            batch_size=ctx.settings.embedding_batch_size,
+            input_type="query",
+        )
+        if topic_queries
+        else []
     )
 
     candidates: list[TopicCandidate] = []
     for topic, query, vector in zip(topics, topic_queries, query_vectors, strict=True):
-        evidence = await _search_topic(ctx, state, topic, query)
+        evidence = await _search_topic(ctx, state, topic, query, vector)
         n_sources = len({item.record.source_id for item in evidence})
         avg_confidence = (
             sum(item.record.confidence for item in evidence) / len(evidence) if evidence else 0.0

@@ -9,6 +9,7 @@ from app.db.models.job_description import JobDescription
 from app.db.models.resume import Resume, ResumeChunk
 from app.pipeline.context import PipelineContext, PipelineState
 from app.pipeline.prompts import load_prompt
+from app.providers.embeddings.base import embed_in_batches
 from app.providers.search.base import BlockedDomainError
 from app.schemas.enums import LevelBand, RoleFamily
 from app.schemas.jd import JDParsed
@@ -102,7 +103,12 @@ async def run_parse_inputs(ctx: PipelineContext, state: PipelineState) -> None:
     state.parsed_jd = parsed_jd
 
     chunks = chunk_resume(parsed_resume)
-    embeddings = await ctx.embedder.embed([text for _, text in chunks], input_type="document")
+    embeddings = await embed_in_batches(
+        ctx.embedder,
+        [text for _, text in chunks],
+        batch_size=ctx.settings.embedding_batch_size,
+        input_type="document",
+    )
 
     async with ctx.sessionmaker() as session:
         resume = await session.get(Resume, state.resume_id)

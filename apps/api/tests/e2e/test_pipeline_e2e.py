@@ -13,6 +13,7 @@ from app.providers.llm.fake import FakeLLM
 from app.providers.llm.fake_data import SAMPLE_JD_TEXT
 from app.worker.tasks import run_analysis
 from tests.pipeline_helpers import (
+    CountingEmbeddingProvider,
     CountingSearchProvider,
     create_analysis,
     fixture_files,
@@ -43,6 +44,8 @@ async def test_full_pipeline_fake_providers_and_cache(
     resume = await upload_resume(e2e_client, files["pdf"])
     llm = FakeLLM()
     runtime = make_runtime(storage_dir=tmp_path / "runtime", llm=llm)
+    embedder = CountingEmbeddingProvider(runtime["embedder"])
+    runtime["embedder"] = embedder
     search: CountingSearchProvider = runtime["search"]
 
     first_id = await create_analysis(e2e_client, resume["id"], jd_text=SAMPLE_JD_TEXT)
@@ -50,6 +53,9 @@ async def test_full_pipeline_fake_providers_and_cache(
 
     analysis = (await e2e_client.get(f"/v1/analyses/{first_id}")).json()
     assert analysis["status"] == "succeeded", analysis
+    assert len(embedder.batch_sizes) <= 10
+    assert max(embedder.batch_sizes) <= get_settings().embedding_batch_size
+    assert 1 not in embedder.batch_sizes
     assert analysis["gap_analysis"] is not None
     map_body = (await e2e_client.get(f"/v1/maps/{analysis['map_id']}")).json()
     nodes = map_body["nodes"]

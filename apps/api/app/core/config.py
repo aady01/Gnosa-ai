@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[4] / ".env"
@@ -38,12 +38,17 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     llm_model_extraction: str = ""
     llm_model_synthesis: str = ""
+    gemini_rpm: int | None = Field(default=None, ge=1)
+    gemini_max_retries: int = Field(default=3, ge=0)
 
     # Embeddings
     embedding_provider: Literal["voyage", "fake"] = "fake"
     voyage_api_key: str = ""
     embedding_model: str = ""
     embedding_dim: int = 1024
+    embedding_batch_size: int = Field(default=64, ge=1)
+    voyage_rpm: int | None = Field(default=None, ge=1)
+    voyage_tpm: int | None = Field(default=None, ge=1)
 
     # Search
     search_provider: Literal["firecrawl", "fake"] = "fake"

@@ -18,6 +18,11 @@ def _base(**overrides: object) -> Settings:
 def test_defaults_parse() -> None:
     s = _base()
     assert s.embedding_dim == 1024
+    assert s.embedding_batch_size == 64
+    assert s.voyage_rpm is None
+    assert s.voyage_tpm is None
+    assert s.gemini_rpm is None
+    assert s.gemini_max_retries == 3
     assert s.llm_provider == "fake"
     assert s.cors_origin_list == ["http://localhost:3000"]
     assert s.recency_months == 12

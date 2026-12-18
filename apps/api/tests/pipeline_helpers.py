@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from redis.asyncio import from_url
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_sessionmaker
+from app.providers.embeddings.base import EmbeddingProvider
 from app.providers.embeddings.factory import get_embedding_provider
 from app.providers.llm.fake import FakeLLM
 from app.providers.search.base import (
@@ -19,6 +20,22 @@ from app.providers.search.base import (
 from app.providers.search.fake import FakeSearchProvider
 from app.providers.storage.local import LocalStorage
 from tests.fixtures.make_fixtures import write_fixtures
+
+
+class CountingEmbeddingProvider:
+    def __init__(self, inner: EmbeddingProvider) -> None:
+        self._inner = inner
+        self.batch_sizes: list[int] = []
+
+    @property
+    def dim(self) -> int:
+        return self._inner.dim
+
+    async def embed(
+        self, texts: list[str], *, input_type: Literal["document", "query"]
+    ) -> list[list[float]]:
+        self.batch_sizes.append(len(texts))
+        return await self._inner.embed(texts, input_type=input_type)
 
 
 class CountingSearchProvider:

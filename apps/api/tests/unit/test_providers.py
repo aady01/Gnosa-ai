@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from typing import Literal
+
 import pytest
 
 from app.core.config import Settings
+from app.providers.embeddings.base import embed_in_batches
 from app.providers.embeddings.fake import FakeEmbeddingProvider
 from app.providers.llm.fake import FakeLLM
 from app.providers.search.base import BlockedDomainError, GuardedSearchProvider
@@ -26,6 +29,29 @@ async def test_fake_embeddings_shared_words_are_closer() -> None:
 
 def test_embedding_dim() -> None:
     assert FakeEmbeddingProvider(dim=32).dim == 32
+
+
+async def test_embed_in_batches_splits_by_batch_size() -> None:
+    class CountingFake(FakeEmbeddingProvider):
+        def __init__(self, dim: int) -> None:
+            super().__init__(dim)
+            self.batch_sizes: list[int] = []
+
+        async def embed(
+            self, texts: list[str], *, input_type: Literal["document", "query"]
+        ) -> list[list[float]]:
+            self.batch_sizes.append(len(texts))
+            return await super().embed(texts, input_type=input_type)
+
+    provider = CountingFake(dim=8)
+    vectors = await embed_in_batches(
+        provider,
+        [f"text {index}" for index in range(7)],
+        batch_size=3,
+        input_type="document",
+    )
+    assert len(vectors) == 7
+    assert provider.batch_sizes == [3, 3, 1]
 
 
 async def test_fake_llm_unknown_schema_raises() -> None:

@@ -26,6 +26,28 @@ events, and marks it succeeded or failed with a safe error message.
 Failure handling: `UserFacingError` messages are shown to the user; other exceptions are logged
 as `"<stage> failed: <ExceptionType>"` without leaking internals.
 
+## Embedding calls per analysis
+
+Embedding requests are batched at the stage boundaries (`EMBEDDING_BATCH_SIZE`, default
+64 texts; Voyage `voyage-4` allows up to 1,000 texts and 320K tokens per request). Topic
+vectors are computed once and reused by hybrid retrieval instead of re-embedding each
+query. On the fake-provider end-to-end sample (4 resume chunks, 23 stored research
+records, 36 candidate topics):
+
+| Site | Before | After |
+| --- | ---: | ---: |
+| `parse_inputs` resume chunks | 1 | 1 (4 texts) |
+| `research` new records | 23 (one per record) | 1 (23 texts) |
+| `infer_topics` topic query vectors | 1 | 1 (36 texts) |
+| `infer_topics` -> `hybrid_search` per topic | 36 (one per topic) | 0 (reuses precomputed vector) |
+| **Total** | **61** | **3** |
+
+Optional client-side limiters enforce `VOYAGE_RPM`/`VOYAGE_TPM` and `GEMINI_RPM` with
+sliding one-minute windows when set; unset limits do nothing. Voyage token accounting
+uses a conservative estimate of one token per 3 characters. On HTTP 429/503 Gemini retries
+up to `GEMINI_MAX_RETRIES` (default 3) with exponential backoff starting at 2s, or an
+API-reported delay, with each wait capped at 60s; schema-validation retries remain separate.
+
 ## Cache decision
 
 Interview evidence is shared and expensive, so it is cached per

@@ -64,6 +64,15 @@ Edit `.env` and set:
 - `EMBEDDING_PROVIDER=voyage` with `VOYAGE_API_KEY` and `EMBEDDING_MODEL`
 - `SEARCH_PROVIDER=firecrawl` with `FIRECRAWL_API_KEY`
 
+Optional client-side limits are disabled when unset: `VOYAGE_RPM`, `VOYAGE_TPM`, and
+`GEMINI_RPM` (also `GEMINI_MAX_RETRIES`, default 3). The observed Voyage free tier is
+3 RPM and 10,000 TPM; confirm current limits in the Voyage dashboard/docs and check
+`GEMINI_RPM` for your Gemini model in AI Studio before setting them. `EMBEDDING_BATCH_SIZE`
+defaults to 64; Voyage's `voyage-4` API allows up to 1,000 texts and 320K tokens per
+embedding request. Gemini retries transient 429/503 responses with exponential backoff
+starting at 2s (reported delays are honoured, each wait capped at 60s); validation
+retries are unchanged.
+
 Run the manual smoke scripts with real keys set (they never run in the automated suite):
 
 ```bash

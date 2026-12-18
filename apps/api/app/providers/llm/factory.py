@@ -19,5 +19,7 @@ def get_llm(settings: Settings) -> LLMClient:
             api_key=settings.gemini_api_key,
             model_extraction=settings.llm_model_extraction,
             model_synthesis=settings.llm_model_synthesis,
+            max_retries=settings.gemini_max_retries,
+            rpm=settings.gemini_rpm,
         )
     return FakeLLM()

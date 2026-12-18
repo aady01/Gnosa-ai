@@ -5,7 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 from app.providers.embeddings import voyage as voyage_module
-from app.providers.embeddings.voyage import VoyageEmbeddingProvider
+from app.providers.embeddings.voyage import VoyageEmbeddingProvider, _estimate_tokens
+from app.providers.rate_limit import RateLimiter
 
 
 class _RateLimitError(Exception):
@@ -29,6 +30,14 @@ class _FakeVoyageClient:
         return SimpleNamespace(embeddings=[[float(len(text)), 0.0, 0.0, 1.0] for text in texts])
 
 
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
 @pytest.fixture(autouse=True)
 def _fake_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
     _FakeVoyageClient.calls = []
@@ -44,6 +53,12 @@ async def test_voyage_caches_per_text_and_deduplicates_batch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     provider = VoyageEmbeddingProvider(api_key="k", model="voyage-4", dim=4)
+    slept: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(voyage_module.asyncio, "sleep", fake_sleep)
 
     first = await provider.embed(["alpha", "beta", "alpha"], input_type="query")
     second = await provider.embed(["beta"], input_type="query")
@@ -56,9 +71,28 @@ async def test_voyage_caches_per_text_and_deduplicates_batch(
         (["alpha", "beta"], "query"),
         (["beta"], "document"),
     ]
+    assert slept == []
 
 
-async def test_voyage_adapts_pacing_and_retries_once_after_rate_limit(
+async def test_voyage_uses_configured_rpm_limiter() -> None:
+    clock = _Clock()
+    slept: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        slept.append(seconds)
+        clock.now += seconds
+
+    limiter = RateLimiter(rpm=1, clock=clock, sleep=fake_sleep)
+    provider = VoyageEmbeddingProvider(api_key="k", model="voyage-4", dim=4, limiter=limiter)
+
+    await provider.embed(["alpha"], input_type="query")
+    await provider.embed(["beta"], input_type="query")
+
+    assert slept == [pytest.approx(60.0)]
+    assert _FakeVoyageClient.calls == [(["alpha"], "query"), (["beta"], "query")]
+
+
+async def test_voyage_retries_once_after_rate_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     slept: list[float] = []
@@ -67,27 +101,23 @@ async def test_voyage_adapts_pacing_and_retries_once_after_rate_limit(
         slept.append(seconds)
 
     monkeypatch.setattr(voyage_module.asyncio, "sleep", fake_sleep)
-    _FakeVoyageClient.failures = [_RateLimitError()]
+    _FakeVoyageClient.failures = [_RateLimitError({"retry-after": "1.5"})]
     provider = VoyageEmbeddingProvider(api_key="k", model="voyage-4", dim=4)
 
     vectors = await provider.embed(["alpha"], input_type="query")
 
     assert len(vectors) == 1
     assert _FakeVoyageClient.calls == [(["alpha"], "query"), (["alpha"], "query")]
-    assert len(slept) == 1
-    assert slept[0] == pytest.approx(voyage_module.DEFAULT_RATE_LIMIT_BACKOFF_SECONDS, abs=0.1)
-    assert provider._min_interval == voyage_module.DEFAULT_RATE_LIMIT_BACKOFF_SECONDS
-
-    await provider.embed(["new"], input_type="query")
-    assert len(slept) == 2
-    assert slept[1] > 0.0
+    assert slept == [1.5]
 
 
 async def test_voyage_rate_limit_retry_is_bounded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    slept: list[float] = []
+
     async def fake_sleep(seconds: float) -> None:
-        return None
+        slept.append(seconds)
 
     monkeypatch.setattr(voyage_module.asyncio, "sleep", fake_sleep)
     _FakeVoyageClient.failures = [
@@ -100,7 +130,13 @@ async def test_voyage_rate_limit_retry_is_bounded(
         await provider.embed(["alpha"], input_type="query")
 
     assert len(_FakeVoyageClient.calls) == 2
-    assert provider._min_interval == voyage_module.MAX_RATE_LIMIT_BACKOFF_SECONDS
+    assert slept == [voyage_module.MAX_RATE_LIMIT_BACKOFF_SECONDS]
+
+
+def test_voyage_token_estimate_is_conservative() -> None:
+    assert _estimate_tokens(["alpha"]) == 2
+    assert _estimate_tokens(["a", "abcdef"]) == 3
+    assert _estimate_tokens([""]) == 1
 
 
 async def test_voyage_rejects_dimension_mismatch() -> None:

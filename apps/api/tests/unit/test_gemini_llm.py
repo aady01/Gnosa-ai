@@ -14,6 +14,7 @@ from app.providers.llm.gemini_llm import (
     GeminiLLM,
     gemini_json_schema,
 )
+from app.providers.rate_limit import RateLimiter
 from app.schemas.common import Strict, inline_json_schema
 from app.schemas.jd import JDParsed
 from app.schemas.research import ExtractedRecords
@@ -267,7 +268,7 @@ async def test_gemini_caps_huge_reported_retry_delay(
     assert len(sdk.calls) == 2
 
 
-async def test_gemini_transient_error_gives_up_after_one_retry(
+async def test_gemini_retries_503_with_exponential_backoff(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     slept: list[float] = []
@@ -276,10 +277,84 @@ async def test_gemini_transient_error_gives_up_after_one_retry(
         slept.append(seconds)
 
     monkeypatch.setattr(gemini_llm.asyncio, "sleep", fake_sleep)
-    llm, sdk = _make_llm(monkeypatch, [_FakeAPIError(503), _FakeAPIError(503)])
-    with pytest.raises(RuntimeError, match="failed after one retry"):
+    llm, sdk = _make_llm(
+        monkeypatch,
+        [_FakeAPIError(503), _FakeAPIError(503), _response(VALID_ANSWER)],
+    )
+    result = await llm.complete_structured(
+        role="extraction", system="sys", user="usr", schema=Answer
+    )
+    assert result.parsed.provider_ok is True
+    assert slept == [2.0, 4.0]
+    assert len(sdk.calls) == 3
+
+
+async def test_gemini_transient_error_gives_up_after_max_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slept: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(gemini_llm.asyncio, "sleep", fake_sleep)
+    llm, sdk = _make_llm(monkeypatch, [_FakeAPIError(503) for _ in range(4)])
+    with pytest.raises(RuntimeError, match=r"after 3 retries \(status 503\)"):
         await llm.complete_structured(role="extraction", system="sys", user="usr", schema=Answer)
-    assert slept == [1.0]
+    assert slept == [2.0, 4.0, 8.0]
+    assert len(sdk.calls) == 4
+
+
+async def test_gemini_retry_attempts_are_configurable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slept: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(gemini_llm.asyncio, "sleep", fake_sleep)
+    sdk = _FakeSDK([_FakeAPIError(503), _FakeAPIError(503)])
+    llm = GeminiLLM(
+        api_key="k",
+        model_extraction="gemini-fast",
+        model_synthesis="gemini-pro",
+        max_retries=1,
+    )
+    monkeypatch.setattr(GeminiLLM, "_load_sdk", staticmethod(lambda: (sdk, sdk.types)))
+    with pytest.raises(RuntimeError, match=r"after 1 retries \(status 503\)"):
+        await llm.complete_structured(role="extraction", system="sys", user="usr", schema=Answer)
+    assert slept == [2.0]
+    assert len(sdk.calls) == 2
+
+
+async def test_gemini_uses_configured_rpm_limiter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Clock:
+        now = 0.0
+
+    clock = Clock()
+    slept: list[float] = []
+
+    async def fake_limiter_sleep(seconds: float) -> None:
+        slept.append(seconds)
+        clock.now += seconds
+
+    sdk = _FakeSDK([_response(VALID_ANSWER), _response(VALID_ANSWER)])
+    limiter = RateLimiter(rpm=1, clock=lambda: clock.now, sleep=fake_limiter_sleep)
+    llm = GeminiLLM(
+        api_key="k",
+        model_extraction="gemini-fast",
+        model_synthesis="gemini-pro",
+        limiter=limiter,
+    )
+    monkeypatch.setattr(GeminiLLM, "_load_sdk", staticmethod(lambda: (sdk, sdk.types)))
+
+    await llm.complete_structured(role="extraction", system="sys", user="usr", schema=Answer)
+    await llm.complete_structured(role="extraction", system="sys", user="usr", schema=Answer)
+
+    assert slept == [pytest.approx(60.0)]
     assert len(sdk.calls) == 2
 
 

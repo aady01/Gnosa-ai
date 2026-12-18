@@ -231,6 +231,31 @@ async def test_special_characters_in_query_do_not_break(db_session: AsyncSession
     assert isinstance(results, list)
 
 
+async def test_precomputed_query_vector_skips_embedder(db_session: AsyncSession) -> None:
+    source = await _source(db_session, "precomputed")
+    await _record(db_session, source, "caching question")
+
+    class _NoEmbedProvider:
+        @property
+        def dim(self) -> int:
+            return get_settings().embedding_dim
+
+        async def embed(self, texts: list[str], *, input_type: str) -> list[list[float]]:
+            raise AssertionError("embedder should not be called with a precomputed vector")
+
+    helper = FakeEmbeddingProvider(get_settings().embedding_dim)
+    (query_vector,) = await helper.embed(["caching"], input_type="query")
+    results = await hybrid_search(
+        db_session,
+        _NoEmbedProvider(),  # type: ignore[arg-type]
+        query="caching",
+        query_vector=query_vector,
+        filters=_filters(),
+        today=TODAY,
+    )
+    assert [r.record.text for r in results] == ["caching question"]
+
+
 async def test_topic_filter_uses_array_overlap(db_session: AsyncSession) -> None:
     source = await _source(db_session, "topics")
     await _record(db_session, source, "heaps question", topics=["dsa_heaps"])

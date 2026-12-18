@@ -12,5 +12,7 @@ def get_embedding_provider(settings: Settings) -> EmbeddingProvider:
             api_key=settings.voyage_api_key,
             model=settings.embedding_model,
             dim=settings.embedding_dim,
+            rpm=settings.voyage_rpm,
+            tpm=settings.voyage_tpm,
         )
     return FakeEmbeddingProvider(dim=settings.embedding_dim)

@@ -16,6 +16,7 @@ from app.db.models.research_run import ResearchRun
 from app.db.models.source import Source
 from app.pipeline.context import PipelineContext, PipelineState
 from app.pipeline.prompts import load_prompt
+from app.providers.embeddings.base import embed_in_batches
 from app.providers.search.base import FetchedPage, SearchHit
 from app.schemas.enums import RunStatus
 from app.schemas.research import ExtractedRecords
@@ -23,7 +24,6 @@ from app.services.dedup import DedupableRecord, Representative, assign_clusters
 from app.services.urls import canonical_url, domain_of
 
 MAX_CONCURRENT_FETCHES = 4
-EMBED_BATCH = 64
 
 
 def build_queries(ctx: PipelineContext, state: PipelineState) -> list[str]:
@@ -175,11 +175,12 @@ async def _store_records(
 ) -> int:
     if not records:
         return 0
-    embeddings: list[list[float]] = []
-    for start in range(0, len(records), EMBED_BATCH):
-        batch = records[start : start + EMBED_BATCH]
-        result = await ctx.embedder.embed([record.text for record in batch], input_type="document")
-        embeddings.extend(result)
+    embeddings = await embed_in_batches(
+        ctx.embedder,
+        [record.text for record in records],
+        batch_size=ctx.settings.embedding_batch_size,
+        input_type="document",
+    )
     for record, embedding in zip(records, embeddings, strict=True):
         record.embedding = embedding
         record.research_run_id = run_id
@@ -350,7 +351,7 @@ async def _run_research(ctx: PipelineContext, state: PipelineState) -> None:
         ordered = sorted(hits.values(), key=_recency_key)[: ctx.settings.research_max_pages]
         pages = await _fetch_pages(ctx, ordered)
 
-        stored = 0
+        records_to_store: list[InterviewRecord] = []
         for page in pages:
             content_hash = _hash(page.markdown)
             source, unchanged = await _upsert_source(ctx, page, content_hash)
@@ -358,13 +359,9 @@ async def _run_research(ctx: PipelineContext, state: PipelineState) -> None:
                 continue
             extracted, page_tokens = await _extract_source(ctx, page, source)
             tokens += page_tokens
-            for record in extracted:
-                record.research_run_id = run_id
-                record.company_norm = state.company_norm
-                record.role_family = state.role_family
-                record.level_band = state.level_band
-                # store one at a time so cluster representatives stay fresh
-                stored += await _store_records(ctx, state, run_id, [record])
+            records_to_store.extend(extracted)
+
+        stored = await _store_records(ctx, state, run_id, records_to_store)
 
         warning = "no_records" if stored == 0 else None
         expires = ctx.now() + timedelta(days=1 if stored == 0 else ctx.settings.research_ttl_days)

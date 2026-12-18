@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -83,6 +84,7 @@ async def hybrid_search(
     embedder: EmbeddingProvider,
     *,
     query: str,
+    query_vector: Sequence[float] | None = None,
     filters: RetrievalFilters,
     limit: int = 20,
     n_vector: int = 50,
@@ -93,7 +95,9 @@ async def hybrid_search(
     settings = get_settings()
     today = today or date.today()
     clause, filter_params = build_filters(filters, today)
-    (query_vector,) = await embedder.embed([query], input_type="query")
+    if query_vector is None:
+        (embedded_query,) = await embedder.embed([query], input_type="query")
+        query_vector = embedded_query
     qvec = "[" + ",".join(f"{value:.8f}" for value in query_vector) + "]"
 
     ef_search = int(settings.hnsw_ef_search)

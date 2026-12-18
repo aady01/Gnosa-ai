@@ -8,15 +8,17 @@ from typing import Any, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from app.providers.llm.base import LLMResult, Role
+from app.providers.rate_limit import RateLimiter
 from app.schemas.common import inline_json_schema
 
 T = TypeVar("T", bound=BaseModel)
 
 logger = logging.getLogger(__name__)
 
-# RetryInfo can report hours for exhausted daily quotas. Keep the single retry
-# backoff short instead of stalling a request for that entire window.
+# RetryInfo can report hours for exhausted daily quotas. Cap each wait instead
+# of stalling a request for that entire window.
 MAX_RETRY_DELAY_SECONDS = 60.0
+GEMINI_INITIAL_BACKOFF_SECONDS = 2.0
 
 # Keywords accepted by the Gemini API's response_json_schema (see the
 # `google.genai.types.GenerateContentConfig.response_json_schema` docs).
@@ -117,17 +119,14 @@ def _find_retry_delay(node: Any) -> float | None:
     return None
 
 
-def _retry_delay_seconds(exc: BaseException, default: float = 1.0) -> float:
+def _retry_delay_seconds(exc: BaseException) -> float | None:
     headers = getattr(getattr(exc, "response", None), "headers", None)
     if headers is not None:
         value = headers.get("retry-after") or headers.get("Retry-After")
         delay = _parse_delay(value)
         if delay is not None:
             return delay
-    delay = _find_retry_delay(getattr(exc, "details", None))
-    if delay is not None:
-        return delay
-    return default
+    return _find_retry_delay(getattr(exc, "details", None))
 
 
 def _response_summary(response: Any) -> str:
@@ -183,13 +182,21 @@ class GeminiLLM:
         model_extraction: str,
         model_synthesis: str,
         max_output_tokens: int = 16384,
+        *,
+        max_retries: int = 3,
+        rpm: int | None = None,
+        limiter: RateLimiter | None = None,
     ) -> None:
+        if max_retries < 0:
+            raise ValueError("max_retries must be non-negative")
         self._api_key = api_key
         self._models: dict[str, str] = {
             "extraction": model_extraction,
             "synthesis": model_synthesis,
         }
         self._max_output_tokens = max_output_tokens
+        self._max_retries = max_retries
+        self._limiter = limiter or RateLimiter(rpm=rpm)
         self._client: Any | None = None
 
     @staticmethod
@@ -225,34 +232,43 @@ class GeminiLLM:
         return self._get_client().aio
 
     async def _call(self, *, model: str, system: str, user: str, schema: type[T]) -> Any:
-        try:
-            return await self._generate(model=model, system=system, user=user, schema=schema)
-        except Exception as exc:
-            if not _is_transient(exc):
-                raise
-            delay = _retry_delay_seconds(exc)
-            if delay > MAX_RETRY_DELAY_SECONDS:
-                logger.warning(
-                    "Gemini reported retry delay %.2fs; capping at %.2fs",
-                    delay,
-                    MAX_RETRY_DELAY_SECONDS,
-                )
-                delay = MAX_RETRY_DELAY_SECONDS
-            logger.warning(
-                "Gemini transient error (status %s); retrying once in %.2fs",
-                _error_code(exc),
-                delay,
-            )
-            await asyncio.sleep(delay)
+        for attempt in range(self._max_retries + 1):
+            await self._limiter.acquire()
             try:
                 return await self._generate(model=model, system=system, user=user, schema=schema)
-            except Exception as retry_exc:
-                if _is_transient(retry_exc):
+            except Exception as exc:
+                if not _is_transient(exc):
+                    raise
+                code = _error_code(exc)
+                if attempt >= self._max_retries:
                     raise RuntimeError(
-                        "Gemini API request failed after one retry "
-                        f"(status {_error_code(retry_exc)})"
-                    ) from retry_exc
-                raise
+                        f"Gemini API request failed after {self._max_retries} retries "
+                        f"(status {code})"
+                    ) from exc
+                reported_delay = _retry_delay_seconds(exc)
+                if reported_delay is not None:
+                    delay = reported_delay
+                    if delay > MAX_RETRY_DELAY_SECONDS:
+                        logger.warning(
+                            "Gemini reported retry delay %.2fs; capping at %.2fs",
+                            delay,
+                            MAX_RETRY_DELAY_SECONDS,
+                        )
+                        delay = MAX_RETRY_DELAY_SECONDS
+                else:
+                    delay = min(
+                        GEMINI_INITIAL_BACKOFF_SECONDS * (2**attempt),
+                        MAX_RETRY_DELAY_SECONDS,
+                    )
+                logger.warning(
+                    "Gemini transient error (status %s); retrying in %.2fs (attempt %d/%d)",
+                    code,
+                    delay,
+                    attempt + 1,
+                    self._max_retries,
+                )
+                await asyncio.sleep(delay)
+        raise RuntimeError("unreachable")
 
     async def complete_structured(
         self,
