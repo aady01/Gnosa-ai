@@ -7,6 +7,16 @@ from typing import Any
 from app.providers.search.base import FetchedPage, SearchHit
 
 
+def _meta_value(meta: Any, *keys: str) -> Any:
+    if not meta:
+        return None
+    for key in keys:
+        value = meta.get(key) if isinstance(meta, dict) else getattr(meta, key, None)
+        if value:
+            return value
+    return None
+
+
 def _as_date(value: Any) -> date | None:
     if isinstance(value, date):
         return value
@@ -37,16 +47,19 @@ class FirecrawlSearchProvider:
         items = getattr(data, "data", None) or getattr(data, "web", None) or data or []
         hits: list[SearchHit] = []
         for item in items:
-            meta = getattr(item, "metadata", {}) or {}
-            url = getattr(item, "url", None) or meta.get("sourceURL") or meta.get("url")
+            meta = getattr(item, "metadata", None) or {}
+            url = getattr(item, "url", None) or _meta_value(meta, "sourceURL", "source_url", "url")
             if not url:
                 continue
-            title = getattr(item, "title", None) or meta.get("title") or url
+            title = getattr(item, "title", None) or _meta_value(meta, "title") or url
+            published = getattr(item, "published_at", None) or _meta_value(
+                meta, "publishedTime", "published_time"
+            )
             hits.append(
                 SearchHit(
                     url=str(url),
                     title=str(title),
-                    published_at=_as_date(getattr(item, "published_at", None)),
+                    published_at=_as_date(published),
                 )
             )
         return hits[:limit]
@@ -56,12 +69,12 @@ class FirecrawlSearchProvider:
             return self._client().scrape(url, formats=["markdown"])
 
         data = await asyncio.to_thread(run)
-        meta = getattr(data, "metadata", {}) or {}
+        meta = getattr(data, "metadata", None) or {}
         markdown = getattr(data, "markdown", None) or ""
-        title = meta.get("title") or url
+        title = _meta_value(meta, "title") or url
         return FetchedPage(
             url=url,
             title=str(title),
             markdown=str(markdown),
-            published_at=_as_date(meta.get("publishedTime") or meta.get("published_at")),
+            published_at=_as_date(_meta_value(meta, "publishedTime", "published_time")),
         )

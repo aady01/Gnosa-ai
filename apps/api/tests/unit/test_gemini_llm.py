@@ -208,6 +208,36 @@ async def test_gemini_retries_once_on_429_honouring_reported_delay(
     assert len(sdk.calls) == 2
 
 
+async def test_gemini_caps_huge_reported_retry_delay(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slept: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(gemini_llm.asyncio, "sleep", fake_sleep)
+    details = {
+        "error": {
+            "details": [
+                {
+                    "@type": "type.googleapis.com/google.rpc.RetryInfo",
+                    "retryDelay": "41118s",
+                }
+            ]
+        }
+    }
+    llm, sdk = _make_llm(
+        monkeypatch, [_FakeAPIError(429, details=details), _response(VALID_ANSWER)]
+    )
+    result = await llm.complete_structured(
+        role="extraction", system="sys", user="usr", schema=Answer
+    )
+    assert result.parsed.provider_ok is True
+    assert slept == [gemini_llm.MAX_RETRY_DELAY_SECONDS]
+    assert len(sdk.calls) == 2
+
+
 async def test_gemini_transient_error_gives_up_after_one_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

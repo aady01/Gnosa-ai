@@ -14,6 +14,10 @@ T = TypeVar("T", bound=BaseModel)
 
 logger = logging.getLogger(__name__)
 
+# RetryInfo can report hours for exhausted daily quotas. Keep the single retry
+# backoff short instead of stalling a request for that entire window.
+MAX_RETRY_DELAY_SECONDS = 60.0
+
 # Keywords accepted by the Gemini API's response_json_schema (see the
 # `google.genai.types.GenerateContentConfig.response_json_schema` docs).
 # Pydantic emits unsupported annotations such as `default`, `minLength` and
@@ -200,6 +204,13 @@ class GeminiLLM:
             if not _is_transient(exc):
                 raise
             delay = _retry_delay_seconds(exc)
+            if delay > MAX_RETRY_DELAY_SECONDS:
+                logger.warning(
+                    "Gemini reported retry delay %.2fs; capping at %.2fs",
+                    delay,
+                    MAX_RETRY_DELAY_SECONDS,
+                )
+                delay = MAX_RETRY_DELAY_SECONDS
             logger.warning(
                 "Gemini transient error (status %s); retrying once in %.2fs",
                 _error_code(exc),

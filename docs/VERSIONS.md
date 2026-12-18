@@ -43,3 +43,23 @@ ESLint 10.17.0, Tailwind CSS 4.3.5, Vitest 5.1.2, TanStack Query 5.108.7, zod 4.
 | --- | --- |
 | pgvector | 1.0.0 (>= 0.8.0; supports iterative_scan=relaxed_order) |
 | PostgreSQL | 18 (image pgvector/pgvector:pg18) |
+
+## Real provider models
+
+Checked against official documentation on 2026-12-19. Model names only; keys live in the
+gitignored `.env`.
+
+| Setting | Value | Why / documentation |
+| --- | --- | --- |
+| `LLM_MODEL_EXTRACTION` | `gemini-3.5-flash-lite` | Stable, free-tier-available low-latency/cost model for high-volume extraction; supports structured outputs. Sources: https://ai.google.dev/gemini-api/docs/models and https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite |
+| `LLM_MODEL_SYNTHESIS` | `gemini-helium` | Stable, free-tier-available model with best-in-class intelligence; supports structured outputs. The strongest models on the models page (`gemini-4-carbon`, `gemini-4-neon`) are not available on the Free tier. Sources: https://ai.google.dev/gemini-api/docs/models, https://ai.google.dev/gemini-api/docs/models/gemini-helium, https://ai.google.dev/gemini-api/docs/models/gemini-4-carbon, https://ai.google.dev/gemini-api/docs/models/gemini-4-neon |
+| `EMBEDDING_MODEL` | `voyage-4` | Current general-purpose and multilingual retrieval embedding model; default output dimension 1024 (also supports 256, 512, 2048), 32,000-token context. Source: https://docs.voyageai.com/docs/embeddings |
+| `EMBEDDING_DIM` | `1024` | Matches `voyage-4` default dimension and the existing vector schema/migration (unchanged in this task). Source: https://docs.voyageai.com/docs/embeddings |
+| `SEARCH_PROVIDER` | `firecrawl` | Existing search provider wrapper; no model ID setting. |
+
+Gemini API data-use terms checked at https://ai.google.dev/gemini-api/terms (effective
+2026-03-23): on unpaid quota, Google uses submitted content and responses to provide,
+improve, and develop products and machine learning technologies, and human reviewers may
+read/annotate API input and output. The key does not have access to the paid-only Gemini 4
+models (`gemini-4-carbon` returned HTTP 429 during a probe), so it is treated as the Free
+tier for this run.

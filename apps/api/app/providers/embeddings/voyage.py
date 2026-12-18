@@ -16,9 +16,9 @@ class VoyageEmbeddingProvider:
     async def embed(
         self, texts: list[str], *, input_type: Literal["document", "query"]
     ) -> list[list[float]]:
-        import voyageai  # lazy: optional extra
+        from voyageai.client_async import AsyncClient
 
-        client: Any = voyageai.AsyncClient(api_key=self._api_key)
+        client: Any = AsyncClient(api_key=self._api_key)
         result = await client.embed(texts, model=self._model, input_type=input_type)
         vectors: list[list[float]] = [list(map(float, v)) for v in result.embeddings]
         for vec in vectors:
